@@ -1,0 +1,7 @@
+Esta pasta já vem com uma rede treinada com dados sintéticos (gerados por ferramentas/gerar_dados_sinteticos.mjs):
+  parede-maluca.json + parede-maluca.weights.bin  -> a rede (TensorFlow.js)
+  parede-maluca-dados.json                         -> as amostras usadas no treino
+  parede-maluca-info.json                          -> resultados do treino (acurácia, matriz de confusão...)
+
+Depois de gravar poses reais e treinar no Laboratório, clique em "Exportar modelo + dados"
+e substitua estes 4 arquivos pelos que foram baixados (é o backup da sua rede).

@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Parede Maluca</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🧱</text></svg>">
+<link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+<canvas id="tela"></canvas>
+
+<!-- barra superior -->
+<nav id="menu">
+  <div class="logo">PAREDE <b>MALUCA</b></div>
+  <button data-modo="jogo" class="ativo">🎮 Jogar <kbd>J</kbd></button>
+  <button data-modo="lab">🧠 Laboratório da Rede <kbd>L</kbd></button>
+  <button data-modo="placar">🏆 Placar <kbd>P</kbd></button>
+  <button data-modo="como">❓ Como funciona <kbd>H</kbd></button>
+  <div id="status">carregando…</div>
+</nav>
+
+<!-- HUD do jogo -->
+<div id="hud" class="oculto">
+  <div id="nivel"></div>
+  <div id="vidas"></div>
+  <div id="pontos">0</div>
+  <div id="combo"></div>
+</div>
+<div id="alvo" class="oculto"><canvas id="alvoIcone" width="90" height="90"></canvas><div><small>AGORA</small><b id="alvoNome">—</b></div></div>
+<div id="proxima" class="oculto"><small>PRÓXIMA</small><canvas id="proximaIcone" width="130" height="130"></canvas><b id="proximaNome">—</b></div>
+<div id="encaixe" class="oculto"><div>ENCAIXE</div><div class="barra"><i id="encaixeBarra"></i><span class="limiar"></span></div><b id="encaixeTxt">0%</b></div>
+
+<!-- painel "raio-x da rede" -->
+<aside id="raiox"><h4>🔬 Raio-X da rede neural</h4><div id="barras"></div><p id="raioxInfo"></p></aside>
+
+<!-- tela inicial: cartão "faça a pose para começar" (quem reconhece a pose é a rede neural) -->
+<div id="inicio" class="oculto"></div>
+<div id="top3" class="oculto"></div>
+
+<!-- faixa de "NÍVEL UP" que atravessa a tela -->
+<div id="faixa"><div><b id="faixaTitulo"></b><small id="faixaSub"></small></div></div>
+
+<!-- mensagens grandes -->
+<div id="central"></div>
+
+<!-- fim de jogo -->
+<div id="fim" class="painel oculto">
+  <h2>💥 FIM DE JOGO</h2>
+  <div id="fimRecorde" class="recorde oculto">🎉 NOVO RECORDE! 🎉</div>
+  <div class="grande" id="fimPontos">0</div>
+  <p id="fimDetalhe"></p>
+  <input id="nome" maxlength="18" placeholder="Seu nome" autocomplete="off">
+  <button id="salvar" class="principal">Salvar no placar (Enter)</button>
+  <p class="dica">ou <kbd>Esc</kbd> para pular</p>
+</div>
+
+<!-- placar -->
+<div id="placar" class="painel oculto"><h2>🏆 Placar dos Contorcionistas</h2><ol id="listaPlacar"></ol>
+  <p class="dica">Esc para voltar · <a href="#" id="zerarPlacar">zerar placar</a></p></div>
+
+<!-- laboratório -->
+<section id="lab" class="oculto">
+  <h3>🧠 Laboratório da Rede Neural</h3>
+  <p class="dica">1) Grave cada pose (≥ 3 gravações por pose, com pessoas diferentes!) · 2) Treine · 3) Jogue.</p>
+  <p id="labAviso" class="aviso oculto"></p>
+  <p id="labOrigem" class="dica"></p>
+  <div id="classes"></div>
+  <div class="linha">
+    <button id="treinar" class="principal">🧠 Treinar a rede</button>
+    <label class="epocas">épocas <input id="epocas" type="number" value="60" min="10" max="300"></label>
+  </div>
+  <div id="graficos">
+    <div><small>Perda (erro) — treino × validação</small><canvas id="gPerda" width="380" height="140"></canvas></div>
+    <div><small>Acurácia — treino × validação</small><canvas id="gAcc" width="380" height="140"></canvas></div>
+    <div><small>Matriz de confusão (validação) — linha = pose real, coluna = prevista</small><canvas id="gConf" width="380" height="380"></canvas></div>
+  </div>
+  <p id="labInfo" class="info"></p>
+  <div class="linha">
+    <button id="exportar">💾 Exportar modelo + dados</button>
+    <button id="importar">📂 Importar dados</button>
+    <input type="file" id="arqImport" accept=".json" hidden>
+    <button id="apagarSint" class="oculto" title="remove as amostras geradas pelo computador">🧪 Apagar sintéticas</button>
+  </div>
+</section>
+
+<!-- como funciona -->
+<section id="como" class="painel oculto">
+  <h2>Como a rede neural joga de juíza</h2>
+  <div class="fluxo">
+    <div class="bloco"><b>📷 Webcam</b>30 imagens por segundo</div><i>→</i>
+    <div class="bloco"><b>MediaPipe Pose</b>rede pré-treinada do Google encontra <b>33 pontos</b> do corpo</div><i>→</i>
+    <div class="bloco"><b>Características</b>13 articulações, centralizadas no quadril e divididas pelo tamanho do tronco = <b>26 números</b></div><i>→</i>
+    <div class="bloco destaque"><b>Nossa rede (MLP)</b><span id="comoArq">26 → 64 → 32 → N neurônios</span><br>ReLU, Dropout, Softmax<br><span id="comoParams"></span></div><i>→</i>
+    <div class="bloco"><b>⚖️ Juíza</b>média das últimas 0,4 s: probabilidade da pose certa ≥ 60% = passou!</div>
+  </div>
+  <div class="cols">
+    <div><b>Dataset próprio</b><p id="comoDados">gravado pela webcam no Laboratório.</p></div>
+    <div><b>Treino</b><p>Adam (lr 0,001), entropia cruzada, lotes de 32, aumento de dados (espelho + ruído). Validação separada por <i>sessão de gravação</i> para não "colar" com quadros quase iguais.</p></div>
+    <div><b>Resultado</b><p id="comoRes">treine a rede para ver.</p></div>
+  </div>
+  <p class="dica">clique ou Esc para fechar</p>
+</section>
+
+<script src="lib/tf.min.js"></script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
